@@ -1,0 +1,19 @@
+load("//bazel:api.bzl", "modular_py_library", "requirement")
+
+package(default_visibility = ["//max:consumers"])
+
+modular_py_library(
+    name = "qwen4_moe_modulev3",
+    srcs = glob(["**/*.py"]),
+    deps = [
+        requirement("numpy"),
+        requirement("transformers"),
+        "//max/python/max:functional",
+        "//max/python/max:tensor",
+        "//max/python/max/dtype",
+        "//max/python/max/nn",
+        "//max/python/max/nn/_graph_ops",
+        "//max/python/max/pipelines/architectures/qwen3_5_modulev3",
+        "//max/python/max/pipelines/lib",
+    ],
+)
