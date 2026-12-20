@@ -11,3 +11,17 @@
 # limitations under the License.
 # ===----------------------------------------------------------------------=== #
 """Qwen4MoE ModuleV3 building-block layers."""
+
+from .hyper_connection import Qwen4TextGatedResidual
+from .moe import Qwen4MoeSparseBlock
+from .norm import Qwen4RMSNorm
+from .ple_ngram import Qwen4PLELayer
+from .qsa_indexer import Qwen4QSAIndexer
+
+__all__ = [
+    "Qwen4MoeSparseBlock",
+    "Qwen4PLELayer",
+    "Qwen4QSAIndexer",
+    "Qwen4RMSNorm",
+    "Qwen4TextGatedResidual",
+]

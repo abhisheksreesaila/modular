@@ -90,9 +90,7 @@ class Qwen4MoeExperts(Module[[Tensor, Tensor, Tensor], Tensor]):
 
         permutated_states = F.gather(
             hidden_states,
-            F.cast(
-                token_expert_order // self.num_experts_per_tok, DType.int32
-            ),
+            F.cast(token_expert_order // self.num_experts_per_tok, DType.int32),
             axis=0,
         )
         gate_up_out = grouped_matmul_ragged(

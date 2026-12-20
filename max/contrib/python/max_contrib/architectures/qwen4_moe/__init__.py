@@ -12,6 +12,12 @@
 # ===----------------------------------------------------------------------=== #
 """Qwen4MoE ModuleV3 layers and decoder blocks."""
 
+from .model_config import Qwen4MoeTextConfig
 from .qwen4_moe import Qwen4MoeDecoderMLPStage
+from .weight_adapters import QWEN4_MOE_WEIGHT_RULES
 
-__all__ = ["Qwen4MoeDecoderMLPStage"]
+__all__ = [
+    "QWEN4_MOE_WEIGHT_RULES",
+    "Qwen4MoeDecoderMLPStage",
+    "Qwen4MoeTextConfig",
+]

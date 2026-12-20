@@ -74,9 +74,8 @@ class Qwen4RMSNorm(Module[[Tensor], Tensor]):
             weight_offset=0.0,
             multiply_before_cast=False,
         )
-        scale = (
-            Tensor.full([1], self.weight_offset, dtype=DType.float32, device=x.device)
-            + w_grp.cast(DType.float32)
-        )
+        scale = Tensor.full(
+            [1], self.weight_offset, dtype=DType.float32, device=x.device
+        ) + w_grp.cast(DType.float32)
         out = (normed.cast(DType.float32) * scale).cast(x.dtype)
         return out.reshape(orig_shape)

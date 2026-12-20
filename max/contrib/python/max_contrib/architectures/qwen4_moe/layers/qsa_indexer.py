@@ -66,7 +66,9 @@ class Qwen4QSAIndexer(Module[[Tensor, Tensor], tuple[Tensor, Tensor]]):
         qk = self.index_qk_proj(hidden_states)
         q_raw, k_raw = F.split(qk, [self.q_dim, self.k_dim], axis=-1)
 
-        q = self.q_layernorm(q_raw.reshape((t_dim, self.n_heads, self.head_dim)))
+        q = self.q_layernorm(
+            q_raw.reshape((t_dim, self.n_heads, self.head_dim))
+        )
         k_normed = self.k_layernorm(k_raw.reshape((t_dim, self.head_dim)))
 
         inv_scale = Tensor.full(
@@ -76,7 +78,8 @@ class Qwen4QSAIndexer(Module[[Tensor, Tensor], tuple[Tensor, Tensor]]):
             device=hidden_states.device,
         )
         scores_3d = (
-            q.cast(DType.float32) @ F.transpose(cached_comp_k.cast(DType.float32), 0, 1)
+            q.cast(DType.float32)
+            @ F.transpose(cached_comp_k.cast(DType.float32), 0, 1)
         ) * inv_scale
         block_scores = F.squeeze(F.mean(scores_3d, axis=1), axis=1)
         return block_scores, k_normed

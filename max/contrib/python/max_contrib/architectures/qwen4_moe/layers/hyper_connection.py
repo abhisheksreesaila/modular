@@ -24,9 +24,7 @@ from .norm import Qwen4RMSNorm
 __all__ = ["Qwen4TextGatedResidual"]
 
 
-class Qwen4TextGatedResidual(
-    Module[[Tensor], tuple[Tensor, Tensor, Tensor]]
-):
+class Qwen4TextGatedResidual(Module[[Tensor], tuple[Tensor, Tensor, Tensor]]):
     """Multi-stream gated residual mixer matching ``Qwen4MoeTextGatedResidual``.
 
     Weight attribute names match the Hugging Face checkpoint layout directly:
@@ -67,7 +65,10 @@ class Qwen4TextGatedResidual(
         """Returns ``(mixed_input, hyper_input, injection_weights)``."""
         t_dim = hyper_input.shape[0]
         inv_hc = Tensor.full(
-            [1], 1.0 / float(self.hc_count), dtype=hyper_input.dtype, device=hyper_input.device
+            [1],
+            1.0 / float(self.hc_count),
+            dtype=hyper_input.dtype,
+            device=hyper_input.device,
         )
         two = Tensor.full(
             [1], 2.0, dtype=hyper_input.dtype, device=hyper_input.device

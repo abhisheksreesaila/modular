@@ -51,13 +51,22 @@ class Qwen4PLELayer(Module[[Tensor, Tensor, Tensor], Tensor]):
         self.key_proj = Linear(ple_embed_dim, self.hc_hidden_size, bias=False)
         self.value_proj = Linear(ple_embed_dim, hidden_size, bias=False)
         self.norm_key = Qwen4RMSNorm(
-            self.hc_hidden_size, group_size=hidden_size, eps=rms_norm_eps, dtype=dtype
+            self.hc_hidden_size,
+            group_size=hidden_size,
+            eps=rms_norm_eps,
+            dtype=dtype,
         )
         self.norm_query = Qwen4RMSNorm(
-            self.hc_hidden_size, group_size=hidden_size, eps=rms_norm_eps, dtype=dtype
+            self.hc_hidden_size,
+            group_size=hidden_size,
+            eps=rms_norm_eps,
+            dtype=dtype,
         )
         self.norm_conv = Qwen4RMSNorm(
-            self.hc_hidden_size, group_size=hidden_size, eps=rms_norm_eps, dtype=dtype
+            self.hc_hidden_size,
+            group_size=hidden_size,
+            eps=rms_norm_eps,
+            dtype=dtype,
         )
         self.conv1d_weight = Tensor.zeros(
             [self.hc_hidden_size, conv_kernel_size], dtype=dtype
@@ -73,38 +82,53 @@ class Qwen4PLELayer(Module[[Tensor, Tensor, Tensor], Tensor]):
         dtype = hidden_states.dtype
         dev = hidden_states.device
 
-        key_3d = self.norm_key(self.key_proj(ngram_emb)).cast(DType.float32).reshape(
-            (t_dim, self.hc_count, self.hidden_size)
+        key_3d = (
+            self.norm_key(self.key_proj(ngram_emb))
+            .cast(DType.float32)
+            .reshape((t_dim, self.hc_count, self.hidden_size))
         )
-        value_3d = self.value_proj(ngram_emb).cast(DType.float32).reshape(
-            (t_dim, 1, self.hidden_size)
+        value_3d = (
+            self.value_proj(ngram_emb)
+            .cast(DType.float32)
+            .reshape((t_dim, 1, self.hidden_size))
         )
-        query_3d = self.norm_query(hidden_states).cast(DType.float32).reshape(
-            (t_dim, self.hc_count, self.hidden_size)
+        query_3d = (
+            self.norm_query(hidden_states)
+            .cast(DType.float32)
+            .reshape((t_dim, self.hc_count, self.hidden_size))
         )
 
         inv_sqrt_h = Tensor.full(
-            [1], 1.0 / math.sqrt(float(self.hidden_size)), dtype=DType.float32, device=dev
+            [1],
+            1.0 / math.sqrt(float(self.hidden_size)),
+            dtype=DType.float32,
+            device=dev,
         )
         raw_gate = F.sum(key_3d * query_3d, axis=-1) * inv_sqrt_h
         clamped = F.max(
-            F.abs(raw_gate), Tensor.full([1], 1e-6, dtype=DType.float32, device=dev)
+            F.abs(raw_gate),
+            Tensor.full([1], 1e-6, dtype=DType.float32, device=dev),
         )
         zero = Tensor.full([1], 0.0, dtype=DType.float32, device=dev)
         one = Tensor.full([1], 1.0, dtype=DType.float32, device=dev)
         neg_one = Tensor.full([1], -1.0, dtype=DType.float32, device=dev)
-        sign_gate = F.where(raw_gate > zero, one, F.where(raw_gate < zero, neg_one, zero))
+        sign_gate = F.where(
+            raw_gate > zero, one, F.where(raw_gate < zero, neg_one, zero)
+        )
         signed_sqrt = F.sqrt(clamped) * sign_gate
 
-        gated_val = (F.sigmoid(signed_sqrt) * value_3d).reshape(
-            (t_dim, self.hc_hidden_size)
-        ).cast(dtype)
+        gated_val = (
+            (F.sigmoid(signed_sqrt) * value_3d)
+            .reshape((t_dim, self.hc_hidden_size))
+            .cast(dtype)
+        )
         gated_normed = self.norm_conv(gated_val)
 
         # Decode-step depthwise causal conv1d: [kernel_size, hc_hidden_size]
         taps = F.concat([conv_history, gated_normed], axis=0)
         conv_raw = F.sum(
-            taps.cast(DType.float32) * F.transpose(self.conv1d_weight, 0, 1).cast(DType.float32),
+            taps.cast(DType.float32)
+            * F.transpose(self.conv1d_weight, 0, 1).cast(DType.float32),
             axis=0,
         )
         return gated_val + F.silu(conv_raw).cast(dtype)
